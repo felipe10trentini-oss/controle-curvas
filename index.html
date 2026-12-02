@@ -786,7 +786,7 @@ const stSelect = (e, campo) => {
 };
 /* ---------------- Relatorios 2026: marcar mes FECHADA a mao (Camila e Felipe) ---------------- */
 $("conteudo").addEventListener("click", async ev => {
-  const c = ev.target.closest("td.rm.edit"); if (!c || !podeAjustar || aba !== "relatorios") return;
+  const c = ev.target.closest("td.rm.edit"); if (!c || aba !== "relatorios") return;   // todos os usuarios podem marcar/desfazer FECHADA
   const emp = c.dataset.emp, mes = Number(c.dataset.mes), lista = cacheTab.relatoriosManual || [];
   const ja = lista.find(m => m.empresa === emp && m.mes === mes);
   if (ja) {
@@ -847,7 +847,7 @@ async function renderRelatorios() {
   };
   const celula = (emp, mes) => {
     const r = (porEmp.get(emp.nome) || {})[mes], st = estado(r);
-    const dados_ = `data-emp="${esc(emp.nome)}" data-mes="${mes}"`, podeMarcar = podeAjustar && cacheTab.relatoriosManual !== null;
+    const dados_ = `data-emp="${esc(emp.nome)}" data-mes="${mes}"`, podeMarcar = cacheTab.relatoriosManual !== null;
     if (!st && manual.has(`${emp.nome}|${mes}`)) return `<td class="rm fec man${podeMarcar ? " edit" : ""}" ${podeMarcar ? dados_ : ""} title="Fechada manualmente${podeMarcar ? " — clique para desfazer" : ""}">FECHADA</td>`;
     if (!st) return `<td class="rm${podeMarcar ? " edit" : ""}" ${podeMarcar ? dados_ + ' title="Clique para marcar FECHADA manualmente"' : ""}></td>`;
     const dicas = [r.fechada_em && `Fechada em ${d(r.fechada_em)}`, r.relatorio_em && `Relatório em ${d(r.relatorio_em)}`, r.recibo_em && `Recibo em ${d(r.recibo_em)}`].filter(Boolean).join(" · ");
