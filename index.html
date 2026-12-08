@@ -279,6 +279,9 @@ async function iniciar() {
   $("abaControladoria").hidden = !CONTROLADORIA.includes(loginAtual);   // Controladoria: so Camila e Felipe
   podeAjustar = CONTROLADORIA.includes(loginAtual);
   $("abaCadastros").hidden = lerLocal("curvas_cert_rts") === "0";   // mesma permissao da aba Cadastros da Emissao de Certificados
+  // F5: volta para a aba em que estava (a rolagem volta no primeiro desenho, em render)
+  const abaF5 = posF5 && document.querySelector(`#abas button[data-aba="${posF5.aba}"]`);
+  if (abaF5 && !abaF5.hidden) { aba = posF5.aba; document.querySelectorAll("#abas button").forEach(x => x.classList.toggle("on", x === abaF5)); } else posF5 = null;
   $("telaLogin").classList.add("oculto"); $("telaApp").classList.remove("oculto");
   await carregar(); setInterval(carregar, 120000);   // atualiza a cada 2 minutos
 }
@@ -361,16 +364,42 @@ $("busca").oninput = () => render();
 window.matchMedia("(max-width: 700px)").addEventListener("change", () => { if (aba === "fazer") renderFazer(); });   // girou o celular / mudou a janela
 $("resp").onchange = () => render();
 
+/* ---------------- posicao da tela ---------------- */
+// Atualizar (sozinho a cada 2 min ou com F5) nao volta ao inicio: guarda a aba e a rolagem da pagina
+// e das tabelas (cada .caixa rola por dentro) e devolve depois de redesenhar.
+const POSICAO = "curvas_posicao";
+let posF5 = (() => { try { return JSON.parse(sessionStorage.getItem(POSICAO) || "null"); } catch (e) { return null; } })();   // do F5
+let abaDesenhada = null;
+function lerPosicao() {
+  const caixas = [...document.querySelectorAll("#conteudo .caixa")];
+  if (!caixas.length || caixas.every(c => c.classList.contains("vazio"))) return null;   // "Carregando…": nada a guardar
+  return { aba, y: window.scrollY, caixas: caixas.map(c => [c.scrollTop, c.scrollLeft]) };
+}
+function aplicarPosicao(p) {
+  document.querySelectorAll("#conteudo .caixa").forEach((c, i) => { const v = p.caixas[i]; if (v) { c.scrollTop = v[0]; c.scrollLeft = v[1]; } });
+  window.scrollTo(0, p.y);
+}
+function guardarPosicao() { const p = lerPosicao(); if (p) try { sessionStorage.setItem(POSICAO, JSON.stringify(p)); } catch (e) {} }
+let guardarDepois = null;
+document.addEventListener("scroll", () => { clearTimeout(guardarDepois); guardarDepois = setTimeout(guardarPosicao, 300); }, true);   // true: pega tambem a rolagem de dentro das tabelas
+window.addEventListener("beforeunload", guardarPosicao);
+
 async function render() {
+  const pos = abaDesenhada === aba ? lerPosicao() : (posF5 && posF5.aba === aba ? posF5 : null);   // trocar de aba comeca do inicio
+  await desenharAba();
+  abaDesenhada = aba;
+  if (pos && lerPosicao()) { aplicarPosicao(pos); if (pos === posF5) posF5 = null; }
+}
+async function desenharAba() {
   $("resp").style.display = ["peticionamento", "relatorios", "programacoes", "cadastros"].includes(aba) ? "none" : "";   // essas abas nao usam o filtro de responsavel
   $("busca").style.display = aba === "cadastros" ? "none" : "";   // Cadastros tem a busca dela
   if (aba === "fazer") renderFazer();
   else if (aba === "faltando") renderFaltando();
   else if (aba === "empresas") renderEmpresas();
-  else if (aba === "peticionamento") renderTabela("peticionamento");
-  else if (aba === "programacoes") renderTabela("programacoes");
-  else if (aba === "relatorios") renderRelatorios();
-  else if (aba === "recesso") renderRecesso();
+  else if (aba === "peticionamento") await renderTabela("peticionamento");
+  else if (aba === "programacoes") await renderTabela("programacoes");
+  else if (aba === "relatorios") await renderRelatorios();
+  else if (aba === "recesso") await renderRecesso();
   else if (aba === "cadastros") renderCadastros();
   else if (aba === "grade" || aba === "controladoria") {
     if (!dados.curvas) { $("conteudo").innerHTML = `<div class="caixa vazio">Carregando o controle de curvas…</div>`; try { await carregarCurvas(); } catch (e) { $("conteudo").innerHTML = `<div class="caixa vazio">Erro: ${esc(e.message)}</div>`; return; } }
