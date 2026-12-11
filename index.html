@@ -86,8 +86,8 @@
   .emp.pet input, .emp.prog input { min-width: 0; width: 100%; }
   .emp.prog { overflow-x: auto; } .emp.prog table { min-width: 1150px; }
   .emp.prog th { font-size: 10px; padding: 8px 3px; text-align: center; }
-  .emp.prog th:nth-child(1) { width: 6%; } .emp.prog th:nth-child(2) { width: 12%; } .emp.prog th:nth-child(3) { width: 11%; } .emp.prog th:nth-child(4) { width: 16%; }
-  .emp.prog td:nth-child(3) input, .emp.prog td:nth-child(4) input { font-size: 12px; padding: 6px 4px; }
+  .emp.prog th:nth-child(1) { width: 6%; } .emp.prog th:nth-child(2) { width: 12%; } .emp.prog th:nth-child(3) { width: 11%; } .emp.prog th:nth-child(4) { width: 7%; } .emp.prog th:nth-child(5) { width: 16%; }   /* 4 = Conferencia, 5 = SEI */
+  .emp.prog td:nth-child(3) input, .emp.prog td:nth-child(5) input { font-size: 12px; padding: 6px 4px; }
   .emp.prog th:last-child { width: 34px; }
   .emp.prog input.mes { text-align: center; padding: 6px 2px; font-size: 12px; font-weight: 600; }
   .emp.prog input.v-ok { background: var(--good-bg); color: var(--good); } .emp.prog input.v-nd { background: var(--surface-2); color: var(--text-muted); }
@@ -702,7 +702,7 @@ const TABELAS = {
     travado: true, copiar: ["credenciamento", "relatorios"],   // campos fixos: so editam pelo botao Editar da linha; numeros SEI com botao copiar
     nova: { empresa: "Nova empresa" }, nome: r => r.empresa, texto: "Números dos processos SEI de cada empresa. Para alterar uma empresa, clique em ✎ Editar na linha dela." },
   programacoes: { tabela: "curvas_programacoes", ordem: "id", classe: "prog",
-    colunas: [["rt", "RT"], ["empresa", "Empresa"], ["assinado", "OK / Assinado"], ["sei_peticionamento", "SEI - Peticionamento"], ["m00", "Conferência"],
+    colunas: [["rt", "RT"], ["empresa", "Empresa"], ["assinado", "OK / Assinado"], ["m00", "Conferência"], ["sei_peticionamento", "SEI - Peticionamento"],
       ...MESES.map((m, i) => ["m" + String(i + 1).padStart(2, "0"), m])],
     nova: { empresa: "Nova empresa" }, nome: r => r.empresa, texto: "Programações mensais. Conferência: OK quando ela é realizada. OK em verde, \"-\" em cinza." },
 };
@@ -725,7 +725,7 @@ async function renderTabela(chave) {
     if (aba !== chave) return;
   }
   const q = $("busca").value.trim().toLowerCase();
-  let rows = cacheTab[chave].filter(r => !q || cfg.colunas.slice(0, 4).some(([k]) => String(r[k] ?? "").toLowerCase().includes(q)));
+  let rows = cacheTab[chave].filter(r => !q || cfg.colunas.slice(0, cfg === TABELAS.programacoes ? 5 : 4).some(([k]) => String(r[k] ?? "").toLowerCase().includes(q)));
   if (cfg.colunas[0][0] === "rt") rows = juntarPorRt(rows);
   if (cfg.alfabetica) {   // ordem alfabetica pelo nome da empresa; linha nova (ainda sem nome) fica no topo ate ser preenchida
     const nova = r => !String(r.empresa || "").trim() || String(r.empresa).trim() === cfg.nova.empresa;
